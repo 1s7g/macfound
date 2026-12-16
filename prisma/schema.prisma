@@ -357,6 +357,14 @@ model Conversation {
   initiatorId  String
   createdAt    DateTime @default(now())
 
+  // "Delete chat" is per person, like most messaging apps: each side can clear
+  // the thread from their own list without erasing the other person's copy,
+  // which matters if there's ever harassment to report. Messages up to this
+  // moment are hidden from that person; a later message brings the thread back
+  // with only what came after.
+  postAuthorClearedAt DateTime?
+  initiatorClearedAt  DateTime?
+
   post       Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
   postAuthor User      @relation("ConversationPostAuthor", fields: [postAuthorId], references: [id], onDelete: Cascade)
   initiator  User      @relation("ConversationInitiator", fields: [initiatorId], references: [id], onDelete: Cascade)
