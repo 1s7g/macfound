@@ -19,6 +19,16 @@ export function otherParticipant<U>(
     : conversation.postAuthor;
 }
 
+/** When the viewer last deleted this chat for themselves, if ever. */
+function clearedAtFor(
+  conversation: { postAuthorId: string; postAuthorClearedAt: Date | null; initiatorClearedAt: Date | null },
+  viewerId: string,
+): Date | null {
+  return conversation.postAuthorId === viewerId
+    ? conversation.postAuthorClearedAt
+    : conversation.initiatorClearedAt;
+}
+
 /**
  * Open the thread between a viewer and a post's author, creating it if needed.
  *
@@ -57,6 +67,8 @@ export async function listConversations(viewerId: string) {
     select: {
       id: true,
       postAuthorId: true,
+      postAuthorClearedAt: true,
+      initiatorClearedAt: true,
       createdAt: true,
       post: { select: { id: true, title: true, type: true, status: true } },
       postAuthor: { select: { id: true, name: true } },
@@ -75,6 +87,12 @@ export async function listConversations(viewerId: string) {
   });
 
   return conversations
+    // A chat the viewer deleted stays gone until someone writes in it again.
+    .filter((conversation) => {
+      const cleared = clearedAtFor(conversation, viewerId);
+      const last = conversation.messages[0];
+      return !cleared || (last !== undefined && last.createdAt > cleared);
+    })
     .map((conversation) => ({
       id: conversation.id,
       post: conversation.post,
@@ -96,8 +114,18 @@ export async function getConversation(conversationId: string, viewerId: string) 
       id: true,
       postAuthorId: true,
       initiatorId: true,
+      postAuthorClearedAt: true,
+      initiatorClearedAt: true,
       post: {
-        select: { id: true, title: true, type: true, status: true, authorId: true },
+        select: {
+          id: true,
+          title: true,
+          type: true,
+          status: true,
+          authorId: true,
+          category: true,
+          images: { select: { url: true }, orderBy: { position: "asc" }, take: 1 },
+        },
       },
       postAuthor: { select: { id: true, name: true, email: true } },
       initiator: { select: { id: true, name: true, email: true } },
@@ -115,7 +143,60 @@ export async function getConversation(conversationId: string, viewerId: string) 
     conversation.postAuthorId === viewerId || conversation.initiatorId === viewerId;
   if (!isParticipant) return null;
 
-  return { ...conversation, other: otherParticipant(conversation, viewerId) };
+  // Messages from before the viewer deleted the chat are theirs to forget;
+  // the other person still sees the whole thread.
+  const cleared = clearedAtFor(conversation, viewerId);
+  const messages = cleared
+    ? conversation.messages.filter((message) => message.createdAt > cleared)
+    : conversation.messages;
+
+  return { ...conversation, messages, other: otherParticipant(conversation, viewerId) };
+}
+
+/**
+ * Delete a chat for the viewer only.
+ *
+ * Their copy goes: it leaves their Messages list and its history is hidden from
+ * them. The other person keeps theirs — one side can't erase the other's record
+ * of a conversation. Anything unread is marked read first, so a deleted chat
+ * can't leave a stuck badge behind.
+ *
+ * Once both people have deleted it and nothing has been said since, nobody can
+ * see any of it, so the thread itself is removed.
+ */
+export async function deleteConversationForViewer(conversationId: string, viewerId: string) {
+  const conversation = await db.conversation.findUnique({
+    where: { id: conversationId },
+    select: {
+      id: true,
+      postAuthorId: true,
+      initiatorId: true,
+      postAuthorClearedAt: true,
+      initiatorClearedAt: true,
+    },
+  });
+  if (!conversation) return false;
+  const isAuthor = conversation.postAuthorId === viewerId;
+  if (!isAuthor && conversation.initiatorId !== viewerId) return false;
+
+  const now = new Date();
+  await db.$transaction([
+    db.message.updateMany({
+      where: { conversationId, senderId: { not: viewerId }, readAt: null },
+      data: { readAt: now },
+    }),
+    db.conversation.update({
+      where: { id: conversationId },
+      data: isAuthor ? { postAuthorClearedAt: now } : { initiatorClearedAt: now },
+    }),
+  ]);
+
+  const otherCleared = isAuthor ? conversation.initiatorClearedAt : conversation.postAuthorClearedAt;
+  if (otherCleared) {
+    const since = await db.message.count({ where: { conversationId, createdAt: { gt: otherCleared } } });
+    if (since === 0) await db.conversation.delete({ where: { id: conversationId } });
+  }
+  return true;
 }
 
 /** Mark the other side's messages as read. Safe to call on every thread view. */

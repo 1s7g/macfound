@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { db } from "@/lib/db";
-import { getConversation, openConversation } from "@/lib/messages";
-import { notifyUnlessSelf } from "@/lib/notifications";
+import { deleteConversationForViewer, getConversation, openConversation } from "@/lib/messages";
+import { markReadForHref, notifyUnlessSelf } from "@/lib/notifications";
 import { consume } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/session";
 
@@ -63,4 +63,19 @@ export async function sendMessage(
   revalidatePath(`/messages/${conversationId}`);
   revalidatePath("/messages");
   return {};
+}
+
+/** Delete a chat for the signed-in user only — see deleteConversationForViewer. */
+export async function deleteChat(formData: FormData): Promise<void> {
+  const user = await requireUser("/messages");
+  const conversationId = String(formData.get("conversationId") ?? "");
+
+  const deleted = await deleteConversationForViewer(conversationId, user.id);
+  if (deleted) {
+    // Its "new message" notifications would only lead back to an empty thread.
+    await markReadForHref(user.id, `/messages/${conversationId}`);
+  }
+
+  revalidatePath("/messages");
+  redirect("/messages");
 }
