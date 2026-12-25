@@ -39,7 +39,9 @@ export function isAllowedEmail(email: string): boolean {
   const normalized = normalizeEmail(email);
   // Exact-suffix check. Note the leading "@": a naive endsWith(domain) would
   // also accept "attacker@evilmcmaster.ca".
-  return normalized.endsWith(`@${ALLOWED_EMAIL_DOMAIN}`);
+  // No "+": name+anything@ reaches the same inbox, so one person could hold
+  // endless accounts and walk straight past a ban.
+  return normalized.endsWith(`@${ALLOWED_EMAIL_DOMAIN}`) && !normalized.includes("+");
 }
 
 /**

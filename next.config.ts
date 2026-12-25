@@ -17,6 +17,22 @@ function lanAddresses(): string[] {
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: lanAddresses(),
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          // No other site may show MacFound inside a frame and trick clicks.
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          // Links out (Campus Safety, photos) don't reveal which page they came from.
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

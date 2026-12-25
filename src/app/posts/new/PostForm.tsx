@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 
 import { CategoryIcon } from "@/components/icons";
 import { ImageUpload } from "@/components/ImageUpload";
 import { Button, DateInput, Field, Input, Select, Textarea } from "@/components/ui";
-import { CAMPUS_SAFETY } from "@/lib/campus-safety";
+import { CAMPUS_SAFETY, campusSafetyKeeps } from "@/lib/campus-safety";
 import { CATEGORIES, CATEGORY_LABELS, LOCATION_GROUPS, LOCATION_LABELS } from "@/lib/vocabulary";
 import type { Category } from "@/generated/prisma/enums";
 import { submitPost, type PostFormState } from "./actions";
@@ -76,7 +76,19 @@ export function PostForm({
   const categoryErrorText = categoryError ?? state.errors?.category;
 
   return (
-    <form action={formAction} className="flex flex-col gap-5">
+    <form
+      action={formAction}
+      // React clears a form once its action finishes, which blanked the category
+      // when a post was rejected. On phones that select is hidden, so its tile
+      // still looked chosen while the empty field silently blocked posting.
+      // Submitting by hand skips the clearing and keeps everything typed.
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        startTransition(() => formAction(data));
+      }}
+      className="flex flex-col gap-5"
+    >
       <input type="hidden" name="type" value={type} />
 
       {/* Two segments that fill in as you go — where you are, without reading. */}
@@ -281,7 +293,14 @@ export function PostForm({
           <ImageUpload disabled={pending} />
         </div>
 
-        {isFound && (
+        {isFound && !campusSafetyKeeps(category) && (
+          <p className="rounded-card border border-line bg-sunken p-4 text-sm leading-relaxed text-muted md:order-7">
+            Please hold on to it if you can. {CAMPUS_SAFETY.name} doesn&rsquo;t
+            keep water bottles.
+          </p>
+        )}
+
+        {isFound && campusSafetyKeeps(category) && (
           <div className="rounded-card border border-line bg-sunken p-4 md:order-7">
             <label className="flex items-start gap-3 text-sm text-ink">
               <input
@@ -297,7 +316,7 @@ export function PostForm({
                 <span className="mt-1 block text-xs leading-relaxed text-subtle">
                   Post it either way — the owner still gets matched, and we&rsquo;ll
                   tell them to collect it from {CAMPUS_SAFETY.building} instead of
-                  messaging you.
+                  messaging you. They don&rsquo;t keep lunchboxes or water bottles.
                 </span>
               </span>
             </label>

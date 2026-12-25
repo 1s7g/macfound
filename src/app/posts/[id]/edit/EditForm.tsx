@@ -117,7 +117,8 @@ export function EditForm({
               </span>
               <span className="mt-1 block text-xs leading-relaxed text-subtle">
                 Tick this once you drop it off and the post will tell the owner
-                to collect it rather than message you.
+                to collect it rather than message you. They don&rsquo;t keep
+                lunchboxes or water bottles.
               </span>
             </span>
           </label>

@@ -9,7 +9,8 @@ import { haversineMetres, LOCATION_COORDINATES, type Coordinates } from "@/lib/c
  * to reunite people faster than a 30-day shelf does, and to tell someone where
  * the nearest box is when they'd rather hand the item in.
  *
- * Verified against https://css.mcmaster.ca/lost-and-found/ on 2026-08-06.
+ * Verified against https://css.mcmaster.ca/lost-and-found/ on 2026-08-06;
+ * the "do not keep lunchboxes or water bottles" rule on 2026-12-24.
  * Re-check before launch; hours and drop-box locations change.
  */
 export const CAMPUS_SAFETY = {
@@ -22,6 +23,15 @@ export const CAMPUS_SAFETY = {
   /** Items are held this long before disposal — shorter than our post retention. */
   retentionDays: 30,
 } as const;
+
+/**
+ * Whether Campus Safety will hold this kind of item. Their page says they don't
+ * keep water bottles or lunchboxes, so sending a finder there loses the item.
+ * Lunchboxes have no category of their own; the forms mention them in words.
+ */
+export function campusSafetyKeeps(category: string): boolean {
+  return category !== "WATER_BOTTLE";
+}
 
 export type DropOffPoint = {
   id: string;

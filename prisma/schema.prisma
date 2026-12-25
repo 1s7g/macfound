@@ -228,6 +228,10 @@ model Post {
   // Meaningless on LOST posts, which is enforced in the form rather than here.
   handedInAt DateTime?
 
+  // Set when the author reopens a closed post. Expiry counts from here when it's
+  // set; counting from createdAt closed a reopened post again the same night.
+  reopenedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

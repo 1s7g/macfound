@@ -22,7 +22,12 @@ import { getUser } from "@/lib/session";
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024; // after client-side downscaling
 
 export async function POST(request: Request): Promise<NextResponse> {
-  const body = (await request.json()) as HandleUploadBody;
+  // Anyone can send junk here; answer it without alerting, or a stranger could
+  // flood the maintainer's inbox and hide a real failure.
+  const body = (await request.json().catch(() => null)) as HandleUploadBody | null;
+  if (!body?.type?.startsWith?.("blob.")) {
+    return NextResponse.json({ error: "Bad request." }, { status: 400 });
+  }
 
   try {
     const result = await handleUpload({

@@ -13,7 +13,7 @@ import {
   TagGlyph,
 } from "@/components/icons";
 import { Button, buttonClass, Card } from "@/components/ui";
-import { CAMPUS_SAFETY, nearestDropOffPoints } from "@/lib/campus-safety";
+import { CAMPUS_SAFETY, campusSafetyKeeps, nearestDropOffPoints } from "@/lib/campus-safety";
 import { CAMPUS_TIME_ZONE, campusMonthDay } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { getMatchesForPost } from "@/lib/matching";
@@ -110,7 +110,7 @@ export default async function PostPage({
     day: "numeric",
   });
   const dropOffNote =
-    isFound && dropOffs[0] && isOpen && !handedIn
+    isFound && dropOffs[0] && isOpen && !handedIn && campusSafetyKeeps(post.category)
       ? `Nearest drop box: ${dropOffs[0].point.label}${formatDropOffDistance(dropOffs[0].metres)}. ${CAMPUS_SAFETY.name} holds items for ${CAMPUS_SAFETY.retentionDays} days.`
       : null;
 
