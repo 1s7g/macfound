@@ -267,6 +267,6 @@ export function MyClaimStatus({ status }: { status: keyof typeof CLAIM_STATUS_ME
  */
 export function formatDropOffDistance(metres: number | null): string {
   if (metres === null) return "";
-  if (metres < 25) return " — same building";
-  return ` (about ${Math.round(metres / 10) * 10}m away)`;
+  if (metres < 25) return " (same building)";
+  return ` (${Math.round(metres / 10) * 10}m away)`;
 }

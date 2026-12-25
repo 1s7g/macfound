@@ -121,7 +121,7 @@ export function PostForm({
               maxLength={120}
               autoFocus
               defaultValue={v.title}
-              placeholder="Black Hydro Flask with stickers"
+              placeholder="Black backpack"
               invalid={Boolean(state.errors?.title)}
             />
           </Field>
@@ -219,7 +219,7 @@ export function PostForm({
             label={isFound ? "Where did you find it?" : "Where did you lose it?"}
             htmlFor="location"
             error={state.errors?.location}
-            hint="Pick the closest building — nearby spots still match."
+            hint="Pick the closest building. Nearby places still match."
           >
             <Select
               key={`location-${v.location ?? ""}`}
@@ -275,7 +275,7 @@ export function PostForm({
             label="Description"
             htmlFor="description"
             error={state.errors?.description}
-            hint="Colour, brand, size, anything distinctive."
+            hint="Colour, brand, size, anything distinctive. No need to add your phone number. People can message you here."
           >
             <Textarea
               id="description"
@@ -314,7 +314,7 @@ export function PostForm({
                   I&rsquo;ve handed this in to {CAMPUS_SAFETY.name}
                 </span>
                 <span className="mt-1 block text-xs leading-relaxed text-subtle">
-                  Post it either way — the owner still gets matched, and we&rsquo;ll
+                  Post it either way. The owner still gets matched, and we&rsquo;ll
                   tell them to collect it from {CAMPUS_SAFETY.building} instead of
                   messaging you. They don&rsquo;t keep lunchboxes or water bottles.
                 </span>
