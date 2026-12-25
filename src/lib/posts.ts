@@ -472,19 +472,3 @@ export async function getMyPosts(authorId: string) {
     },
   });
 }
-
-/**
- * Headline numbers.
- *
- * "Reunited" is the only figure that actually says the app works — posts and
- * users measure activity, not outcomes.
- */
-export async function getStats() {
-  const [reunited, open, total] = await Promise.all([
-    db.post.count({ where: { status: PostStatus.RESOLVED } }),
-    db.post.count({ where: { status: PostStatus.OPEN } }),
-    db.post.count(),
-  ]);
-
-  return { reunited, open, total };
-}
