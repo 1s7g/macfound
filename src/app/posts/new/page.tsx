@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Header } from "@/components/Header";
 import { ChevronRightGlyph, Icon } from "@/components/icons";
 import { PageHeader } from "@/components/ui";
+import { campusDayKey, previousDayKey } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 import { PostForm } from "./PostForm";
 
@@ -47,9 +48,8 @@ export default async function NewPostPage({
   const user = await requireUser(`/posts/new?type=${chosen}`);
 
   const isFound = type === "FOUND";
-  const now = new Date();
-  const today = now.toLocaleDateString("en-CA"); // yyyy-mm-dd, local
-  const yesterday = new Date(now.getTime() - 86_400_000).toLocaleDateString("en-CA");
+  const today = campusDayKey(new Date());
+  const yesterday = previousDayKey(today);
 
   return (
     <>

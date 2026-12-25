@@ -159,13 +159,21 @@ export async function setPostResolved(formData: FormData): Promise<void> {
   });
   if (!post || post.authorId !== user.id) return;
 
-  await db.post.update({
-    where: { id: post.id },
+  // A moderator's takedown is final: the author can't reopen it or count it as
+  // reunited. Checked in the write itself, so a takedown that lands while this
+  // runs still wins.
+  const { count } = await db.post.updateMany({
+    where: { id: post.id, status: { not: PostStatus.REMOVED } },
     data: {
       status: resolved ? PostStatus.RESOLVED : PostStatus.OPEN,
       resolvedAt: resolved ? new Date() : null,
     },
   });
+  if (count === 0) {
+    // Their page was stale; refresh it so it shows the takedown.
+    revalidatePath(`/posts/${post.id}`);
+    return;
+  }
 
   const closed =
     resolved && post.type === PostType.FOUND ? await closeOwnersLostPosts(post.id) : [];
@@ -280,6 +288,8 @@ export async function saveEdit(
     location: String(formData.get("location") ?? ""),
     locationDetail: String(formData.get("locationDetail") ?? ""),
     occurredOn: String(formData.get("occurredOn") ?? ""),
+    // Unticked checkboxes are absent from the form data, hence the empty string.
+    handedIn: String(formData.get("handedIn") ?? ""),
   };
 
   const parsed = createPostSchema.safeParse(raw);

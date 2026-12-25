@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { campusDayKey } from "@/lib/dates";
 import { db } from "@/lib/db";
 import {
   CATEGORIES,
@@ -67,9 +68,11 @@ export const createPostSchema = z
   })
   .superRefine((value, ctx) => {
     const when = parseLocalDate(value.occurredOn);
-    const today = endOfToday();
+    const now = new Date();
 
-    if (when > today) {
+    // Compared as Toronto calendar days: the server runs on UTC, where it is
+    // already tomorrow from 7 or 8 in the evening.
+    if (campusDayKey(when) > campusDayKey(now)) {
       ctx.addIssue({
         code: "custom",
         path: ["occurredOn"],
@@ -77,7 +80,7 @@ export const createPostSchema = z
       });
     }
 
-    const earliest = new Date(today);
+    const earliest = new Date(now);
     earliest.setDate(earliest.getDate() - MAX_BACKDATE_DAYS);
     if (when < earliest) {
       ctx.addIssue({
@@ -111,12 +114,6 @@ export function parseLocalDate(value: string): Date {
   const [y, m, d] = value.split("-").map(Number);
   if (!y || !m || !d) return new Date(value);
   return new Date(y, m - 1, d, 12, 0, 0, 0);
-}
-
-function endOfToday(): Date {
-  const now = new Date();
-  now.setHours(23, 59, 59, 999);
-  return now;
 }
 
 /** Public host every Vercel Blob URL sits under. */

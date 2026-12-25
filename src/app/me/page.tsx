@@ -6,10 +6,12 @@ import { MobilePostRow } from "@/components/mobile/MobilePostRow";
 import { db } from "@/lib/db";
 import { DeleteAccount } from "./DeleteAccount";
 import { EmailSettings } from "./EmailSettings";
+import { NameForm } from "./NameForm";
 import { formatDay } from "@/components/PostCard";
 import { Badge, type BadgeTone, Button, ButtonLink, EmptyState, PageHeader } from "@/components/ui";
 import { isModerator } from "@/lib/admin";
 import { signOut } from "@/lib/auth";
+import { NAME_MAX } from "@/lib/names";
 import { getMyPosts } from "@/lib/posts";
 import { requireUser } from "@/lib/session";
 import { LOCATION_LABELS, POST_STATUS_LABELS } from "@/lib/vocabulary";
@@ -166,6 +168,13 @@ export default async function MyPostsPage() {
           </ul>
           </>
         )}
+
+        <section className="mt-8">
+          <h2 className="mb-2.5 font-semibold text-ink">Your name</h2>
+          <div className="overflow-hidden rounded-card border border-line bg-raised">
+            <NameForm name={user.name ?? ""} maxLength={NAME_MAX} />
+          </div>
+        </section>
 
         <section className="mt-8">
           <h2 className="mb-2.5 font-semibold text-ink">Email me when</h2>

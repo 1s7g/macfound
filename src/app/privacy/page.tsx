@@ -32,8 +32,11 @@ export default function PrivacyPage() {
       <Section title="What we collect">
         <li>
           <strong>Your McMaster email address</strong>, to sign you in and to send
-          you sign-in codes and notifications. Your display name is the part before
-          the @.
+          you sign-in codes and notifications.
+        </li>
+        <li>
+          <strong>A display name</strong>. We give you a random one, and you can
+          change it on your profile page.
         </li>
         <li>
           <strong>What you post</strong>: titles, descriptions, the building and
@@ -62,7 +65,9 @@ export default function PrivacyPage() {
           If something is reported, a moderator can see the reported post to decide
           whether to take it down.
         </li>
-        <li>Your email address is never shown to other users.</li>
+        <li>
+          Other students see your display name, never your email address or MacID.
+        </li>
       </Section>
 
       <Section title="How long it's kept">

@@ -14,6 +14,7 @@ import {
 } from "@/components/icons";
 import { Button, buttonClass, Card } from "@/components/ui";
 import { CAMPUS_SAFETY, nearestDropOffPoints } from "@/lib/campus-safety";
+import { CAMPUS_TIME_ZONE, campusMonthDay } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { getMatchesForPost } from "@/lib/matching";
 import { markReadForHref } from "@/lib/notifications";
@@ -99,13 +100,11 @@ export default async function PostPage({
   const holdsUntil = post.handedInAt
     ? new Date(post.handedInAt.getTime() + CAMPUS_SAFETY.retentionDays * 86_400_000)
     : null;
-  const holdsUntilLabel = holdsUntil?.toLocaleDateString("en-CA", {
-    month: "long",
-    day: "numeric",
-  });
+  const holdsUntilLabel = holdsUntil ? campusMonthDay(holdsUntil) : undefined;
 
   const authorName = post.author.name ?? "them";
   const occurredLabel = post.occurredOn.toLocaleDateString("en-CA", {
+    timeZone: CAMPUS_TIME_ZONE,
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -275,7 +274,7 @@ export default async function PostPage({
                       <Icon className="h-4 w-4">
                         <MessagesGlyph />
                       </Icon>
-                      Ask {authorName} a question
+                      Ask a question
                     </Button>
                   </form>
                 </Card>
