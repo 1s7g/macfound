@@ -20,7 +20,6 @@ export function SignInForm({ domain, next }: { domain: string; next: string }) {
           name="email"
           type="email"
           required
-          autoFocus
           autoComplete="email"
           inputMode="email"
           placeholder={`yourmacid@${domain}`}

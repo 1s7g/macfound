@@ -162,11 +162,7 @@ export function ImageUpload({ disabled }: { disabled?: boolean }) {
       )}
 
       <p className="mt-1.5 text-xs leading-relaxed text-subtle">
-        Photos make an item easier to recognise. Anyone with the link can see them, so{" "}
-        <strong className="font-medium text-ink">
-          leave out student cards, IDs and documents
-        </strong>
-        .
+        Photos are public. Don&rsquo;t include student cards, IDs or documents.
       </p>
     </div>
   );
