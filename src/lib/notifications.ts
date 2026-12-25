@@ -154,30 +154,35 @@ export async function unreadCount(userId: string): Promise<number> {
   return db.notification.count({ where: { userId, readAt: null } });
 }
 
+/**
+ * Unread notifications only, newest first. Opening one is what clears it: the
+ * post or chat it led to keeps the history, so a list of old news adds nothing.
+ */
 export async function listNotifications(userId: string, take = 50) {
   return db.notification.findMany({
-    where: { userId },
+    where: { userId, readAt: null },
     orderBy: { createdAt: "desc" },
     take,
-    select: { id: true, type: true, payload: true, readAt: true, createdAt: true },
+    select: { id: true, type: true, payload: true, createdAt: true },
   });
 }
 
 /**
- * Mark one notification read and return where it points. Scoped to its owner,
- * so a guessed id belonging to someone else matches nothing.
+ * Open one notification: clear it, plus any others about the same page (three
+ * messages in one chat show as one row), and return where it points. Scoped to
+ * its owner, so a guessed id belonging to someone else matches nothing.
  */
 export async function markRead(userId: string, id: string): Promise<string | null> {
   const notification = await db.notification.findFirst({
     where: { id, userId },
-    select: { payload: true, readAt: true },
+    select: { payload: true },
   });
   if (!notification) return null;
 
-  if (!notification.readAt) {
-    await db.notification.update({ where: { id }, data: { readAt: new Date() } });
-  }
-  return asPayload(notification.payload).href;
+  await db.notification.updateMany({ where: { id, userId, readAt: null }, data: { readAt: new Date() } });
+  const { href } = asPayload(notification.payload);
+  await markReadForHref(userId, href);
+  return href;
 }
 
 /**
@@ -199,15 +204,23 @@ export async function markAllRead(userId: string): Promise<void> {
   });
 }
 
-/** Human-readable label per type, used as the heading in the list. */
-export const NOTIFICATION_LABELS: Record<NotificationType, string> = {
-  MATCH_FOUND: "Possible match",
-  NEW_COMMENT: "New reply",
-  NEW_MESSAGE: "New message",
-  CLAIM_SUBMITTED: "Someone claimed your item",
-  CLAIM_APPROVED: "Your claim was approved",
-  CLAIM_REJECTED: "Your claim was declined",
-};
+/** One short line per notification: what happened, and to what. Never the message itself. */
+export function notificationLine(type: NotificationType, payload: NotificationPayload, count = 1): string {
+  switch (type) {
+    case "NEW_MESSAGE":
+      return `${count > 1 ? `${count} new messages` : "New message"} from ${payload.actorName ?? "a student"}`;
+    case "MATCH_FOUND":
+      return `Possible match for ${payload.title}`;
+    case "CLAIM_SUBMITTED":
+      return `New claim on ${payload.title}`;
+    case "CLAIM_APPROVED":
+      return `Claim approved: ${payload.title}`;
+    case "CLAIM_REJECTED":
+      return `Claim declined: ${payload.title}`;
+    case "NEW_COMMENT":
+      return `New reply on ${payload.title}`;
+  }
+}
 
 export function asPayload(value: unknown): NotificationPayload {
   // Payloads are written by this module, but they round-trip through JSON

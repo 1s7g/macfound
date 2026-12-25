@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import NextAuth from "next-auth";
 import { PrismaAdapter } from "@auth/prisma-adapter";
+import type { Adapter } from "next-auth/adapters";
 import type { Provider } from "next-auth/providers";
 
 import { isBanned } from "@/lib/bans";
@@ -71,8 +72,21 @@ const mcmasterEmailProvider: Provider = {
   },
 };
 
+/**
+ * The stock adapter throws when asked to delete a session that's already gone.
+ * Auth.js does that on sign-in whenever the browser still holds a cookie for a
+ * removed session (after a ban, or an account deleted on another device), which
+ * locked the person out until the cookie expired. Already gone is fine.
+ */
+const adapter: Adapter = {
+  ...PrismaAdapter(db),
+  async deleteSession(sessionToken) {
+    await db.session.deleteMany({ where: { sessionToken } });
+  },
+};
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
-  adapter: PrismaAdapter(db),
+  adapter,
   providers: [mcmasterEmailProvider],
   session: { strategy: "database", maxAge: 30 * 24 * 60 * 60 },
   pages: {
