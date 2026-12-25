@@ -33,11 +33,10 @@ export function ClaimForm({ postId }: { postId: string }) {
       <input type="hidden" name="postId" value={postId} />
 
       <label htmlFor="answer" className="block text-sm font-medium text-ink">
-        Prove it&rsquo;s yours
+        Describe your item
       </label>
-      <p className="mt-1 mb-2 text-xs leading-relaxed text-subtle">
-        Describe something that isn&rsquo;t in the post — a marking, a name,
-        what&rsquo;s inside. Something only the owner would know.
+      <p className="mt-1 mb-2 text-sm text-muted">
+        Add a detail that isn&rsquo;t in the post.
       </p>
 
       <Textarea
@@ -46,7 +45,7 @@ export function ClaimForm({ postId }: { postId: string }) {
         rows={3}
         required
         maxLength={500}
-        placeholder="e.g. chip on the bottom-left corner, my initials on the back"
+        className="text-sm"
       />
 
       {state.error && (
