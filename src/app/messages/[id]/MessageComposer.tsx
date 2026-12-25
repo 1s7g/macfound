@@ -29,8 +29,9 @@ export function MessageComposer({ conversationId }: { conversationId: string }) 
     return () => clearInterval(id);
   }, [router]);
 
-  // On a phone the composer is pinned to the bottom like any messaging app, with
-  // the send button beside the box; on desktop it sits under the thread.
+  // One row with the send button beside the box. On a phone it's pinned to the
+  // bottom like any messaging app; on desktop it sits under the thread, and the
+  // box grows with a longer message in browsers that support field-sizing.
   return (
     <form
       ref={formRef}
@@ -42,31 +43,29 @@ export function MessageComposer({ conversationId }: { conversationId: string }) 
       <label htmlFor="body" className="sr-only">
         Message
       </label>
-      <div className="flex items-end gap-2 md:block">
+      <div className="flex items-end gap-2">
         <Textarea
           id="body"
           name="body"
-          rows={3}
+          rows={1}
           required
           maxLength={2000}
           placeholder="Write a message…"
-          className="phone:h-11 phone:min-h-11 phone:resize-none phone:rounded-full phone:py-2.5 phone:[scrollbar-width:none]"
+          className="resize-none phone:h-11 phone:min-h-11 phone:rounded-full phone:py-2.5 phone:[scrollbar-width:none] md:max-h-40 md:text-sm md:[field-sizing:content]"
         />
-        {state.error && (
-          <p role="alert" className="mt-1.5 hidden text-sm text-danger md:block">
-            {state.error}
-          </p>
-        )}
         <Button
           type="submit"
           disabled={pending}
-          className="phone:h-11 phone:rounded-full phone:px-5 md:mt-2"
+          className="phone:h-11 phone:rounded-full phone:px-5 md:h-[42px]"
         >
           {pending ? "Sending…" : "Send"}
         </Button>
       </div>
-      {/* Below the row on a phone; desktop shows it under the box, as before. */}
-      {state.error && <p className="mt-1.5 text-sm text-danger md:hidden">{state.error}</p>}
+      {state.error && (
+        <p role="alert" className="mt-1.5 text-sm text-danger">
+          {state.error}
+        </p>
+      )}
     </form>
   );
 }

@@ -10,6 +10,7 @@ import { markReadForHref } from "@/lib/notifications";
 import { requireUser } from "@/lib/session";
 import { DeleteChatButton } from "./DeleteChatButton";
 import { MessageComposer } from "./MessageComposer";
+import { ScrollToLatest } from "./ScrollToLatest";
 
 export const metadata: Metadata = { title: "Conversation · MacFound" };
 
@@ -32,6 +33,7 @@ export default async function ConversationPage({
 
   const isFound = conversation.post.type === "FOUND";
   const otherName = conversation.other.name ?? "A student";
+  const lastMessage = conversation.messages.at(-1);
   const status = STATUS_LABELS[conversation.post.status];
 
   // Group messages under a divider per Toronto calendar day.
@@ -154,6 +156,7 @@ export default async function ConversationPage({
         )}
 
         <MessageComposer conversationId={conversation.id} />
+        <ScrollToLatest lastId={lastMessage?.id} lastIsMine={lastMessage?.senderId === user.id} />
 
         <p className="mt-6 hidden border-t border-line pt-4 text-xs leading-relaxed text-subtle md:block">
           Meet somewhere public to hand an item over. Don&rsquo;t share your
