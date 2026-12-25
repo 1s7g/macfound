@@ -193,9 +193,8 @@ export default async function MyPostsPage() {
                 has no room for it. Admin is listed on both. */}
             {isModerator(user.email) && (
               <li>
-                <Link href="/admin/reports" className="flex items-baseline justify-between gap-3 px-4 py-3.5 text-[15px] text-ink">
+                <Link href="/admin/reports" className="block px-4 py-3.5 text-[15px] text-ink">
                   Admin
-                  <span className="text-sm text-muted">Reports · Users · Stats</span>
                 </Link>
               </li>
             )}

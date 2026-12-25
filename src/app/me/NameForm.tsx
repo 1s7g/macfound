@@ -35,7 +35,7 @@ export function NameForm({ name, maxLength }: { name: string; maxLength: number 
         className={`mt-2 text-xs leading-relaxed ${state.error ? "text-danger" : state.ok ? "text-success" : "text-subtle"}`}
       >
         {state.error ??
-          (state.ok ? "Saved." : "This is what other students see. Your email stays private.")}
+          (state.ok ? "Saved." : "Shown on your posts and messages.")}
       </p>
     </form>
   );

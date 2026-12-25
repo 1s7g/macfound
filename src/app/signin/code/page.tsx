@@ -84,7 +84,6 @@ export default async function EnterCodePage({
             name="token"
             type="text"
             required
-            autoFocus
             inputMode="numeric"
             pattern="[0-9]{6}"
             maxLength={6}

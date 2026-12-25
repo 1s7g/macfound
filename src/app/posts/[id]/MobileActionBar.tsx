@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useRef } from "react";
 
 import { Icon, XGlyph } from "@/components/icons";
 import { Button, buttonClass, Textarea } from "@/components/ui";
@@ -86,6 +86,11 @@ export function MobileActionBar({
 function ClaimSheet({ postId, onClose }: { postId: string; onClose: () => void }) {
   const [state, formAction, pending] = useActionState(submitClaim, initialState);
 
+  // Move focus into the sheet, but not the text box: that would outline it and
+  // open the keyboard before anyone has tapped it.
+  const sheet = useRef<HTMLDivElement>(null);
+  useEffect(() => sheet.current?.focus(), []);
+
   // A sheet is a modal: Escape closes it, and the page behind shouldn't scroll.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
@@ -99,7 +104,7 @@ function ClaimSheet({ postId, onClose }: { postId: string; onClose: () => void }
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end md:hidden" role="dialog" aria-modal aria-labelledby="claim-title">
+    <div ref={sheet} tabIndex={-1} className="fixed inset-0 z-40 flex items-end md:hidden" role="dialog" aria-modal aria-labelledby="claim-title">
       <button type="button" aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/40" />
 
       <div className="relative w-full rounded-t-2xl border-t border-line bg-raised px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-raised">
@@ -145,7 +150,6 @@ function ClaimSheet({ postId, onClose }: { postId: string; onClose: () => void }
               rows={4}
               required
               maxLength={500}
-              autoFocus
               placeholder="e.g. a chip on the bottom-left corner, my initials on the back"
               className="mt-3"
             />

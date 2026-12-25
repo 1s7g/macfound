@@ -119,7 +119,6 @@ export function PostForm({
               type="text"
               required
               maxLength={120}
-              autoFocus
               defaultValue={v.title}
               placeholder="Black backpack"
               invalid={Boolean(state.errors?.title)}
@@ -219,7 +218,6 @@ export function PostForm({
             label={isFound ? "Where did you find it?" : "Where did you lose it?"}
             htmlFor="location"
             error={state.errors?.location}
-            hint="Pick the closest building. Nearby places still match."
           >
             <Select
               key={`location-${v.location ?? ""}`}

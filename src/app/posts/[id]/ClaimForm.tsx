@@ -46,7 +46,6 @@ export function ClaimForm({ postId }: { postId: string }) {
         rows={3}
         required
         maxLength={500}
-        autoFocus
         placeholder="e.g. chip on the bottom-left corner, my initials on the back"
       />
 
