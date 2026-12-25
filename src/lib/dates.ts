@@ -39,6 +39,12 @@ const longDateFormat = new Intl.DateTimeFormat("en-CA", {
   year: "numeric",
 });
 
+const monthDayFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: CAMPUS_TIME_ZONE,
+  month: "long",
+  day: "numeric",
+});
+
 /** "2026-12-15" — the calendar day in Toronto, for grouping. */
 export function campusDayKey(date: Date): string {
   return dayKeyFormat.format(date);
@@ -47,6 +53,16 @@ export function campusDayKey(date: Date): string {
 /** "3:47 p.m." in Toronto time. */
 export function campusTime(date: Date): string {
   return timeFormat.format(date);
+}
+
+/** The day before a "2026-12-15" key. Works on the calendar, so clock changes can't skew it. */
+export function previousDayKey(key: string): string {
+  return new Date(Date.parse(`${key}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+}
+
+/** "December 15" in Toronto. */
+export function campusMonthDay(date: Date): string {
+  return monthDayFormat.format(date);
 }
 
 /** Whole calendar days between two Toronto days (b minus a). */
@@ -65,6 +81,16 @@ export function campusDayLabel(date: Date, now: Date = new Date()): string {
   if (ago === 0) return "Today";
   if (ago === 1) return "Yesterday";
   if (ago > 1 && ago < 7) return weekdayFormat.format(date);
+  const sameYear = campusDayKey(date).slice(0, 4) === campusDayKey(now).slice(0, 4);
+  return (sameYear ? shortDateFormat : longDateFormat).format(date);
+}
+
+/** A date in a list or card: "Today", "Yesterday", "4 days ago", then "Dec 12". */
+export function campusRelativeDay(date: Date, now: Date = new Date()): string {
+  const ago = daysBetween(date, now);
+  if (ago === 0) return "Today";
+  if (ago === 1) return "Yesterday";
+  if (ago > 1 && ago < 7) return `${ago} days ago`;
   const sameYear = campusDayKey(date).slice(0, 4) === campusDayKey(now).slice(0, 4);
   return (sameYear ? shortDateFormat : longDateFormat).format(date);
 }

@@ -47,7 +47,7 @@ export default async function ReportsPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone="danger">{REPORT_REASON_LABELS[report.reason]}</Badge>
                   <span className="text-xs text-subtle">
-                    from {report.reporter.name ?? report.reporter.email} ·{" "}
+                    from {report.reporter.name} ({report.reporter.email}) ·{" "}
                     {formatDay(report.createdAt)}
                   </span>
                 </div>
@@ -65,7 +65,7 @@ export default async function ReportsPage() {
                     </Link>
                     <p className="mt-0.5 text-xs text-subtle">
                       {report.post.type === "FOUND" ? "Found" : "Lost"} · by{" "}
-                      {report.post.author.name ?? report.post.author.email} ·{" "}
+                      {report.post.author.name} ({report.post.author.email}) ·{" "}
                       {report.post.status}
                     </p>
                     <p className="mt-1.5 line-clamp-3 text-sm text-muted">

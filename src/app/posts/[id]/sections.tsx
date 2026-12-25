@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatDay } from "@/components/PostCard";
 import { ChevronRightGlyph, Icon, PinGlyph, TagGlyph } from "@/components/icons";
 import { Badge, Button, ButtonLink, Card } from "@/components/ui";
+import { campusMonthDay } from "@/lib/dates";
 import type { getMatchesForPost } from "@/lib/matching";
 import { confidenceLabel } from "@/lib/matching";
 import type { getPost } from "@/lib/posts";
@@ -81,24 +82,29 @@ export function OwnerPanel({
           )}
         </>
       )}
-      <form action={setPostResolved}>
-        <input type="hidden" name="postId" value={post.id} />
-        <input type="hidden" name="resolved" value={isOpen ? "true" : "false"} />
-        <Button type="submit" variant={handingOver ? "primary" : "secondary"} className="w-full">
-          {isOpen ? (isFound ? "Mark as returned" : "Mark as found") : "Reopen this post"}
-        </Button>
-      </form>
+      {/* No reopening a moderator's takedown; setPostResolved refuses it too. */}
+      {post.status !== "REMOVED" && (
+        <form action={setPostResolved}>
+          <input type="hidden" name="postId" value={post.id} />
+          <input type="hidden" name="resolved" value={isOpen ? "true" : "false"} />
+          <Button type="submit" variant={handingOver ? "primary" : "secondary"} className="w-full">
+            {isOpen ? (isFound ? "Mark as returned" : "Mark as found") : "Reopen this post"}
+          </Button>
+        </form>
+      )}
       {/* Expiry is post admin, not a fact about the item — it only means
           something to the person who can act on it, so it lives here rather
           than in front of every visitor. */}
       <p className="text-xs leading-relaxed text-subtle">
         {post.status === "RESOLVED" && post.resolvedAt
-          ? `Reunited ${post.resolvedAt.toLocaleDateString("en-CA", { month: "long", day: "numeric" })}.`
+          ? `Reunited ${campusMonthDay(post.resolvedAt)}.`
           : isOpen
-            ? `Closes the post and counts towards items reunited. Expires ${expiryDate(
-                post.createdAt,
-              ).toLocaleDateString("en-CA", { month: "long", day: "numeric" })}.`
-            : "This post is closed."}
+            ? `Closes the post and counts towards items reunited. Expires ${campusMonthDay(
+                expiryDate(post.createdAt),
+              )}.`
+            : post.status === "REMOVED"
+              ? "A moderator took this post down, so it can't be reopened."
+              : "This post is closed."}
       </p>
       <div className="border-t border-line pt-3">
         <PostOwnerControls postId={post.id} isOpen={isOpen} />

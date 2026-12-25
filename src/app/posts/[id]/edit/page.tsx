@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { Header } from "@/components/Header";
+import { campusDayKey } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { EditForm } from "./EditForm";
@@ -51,9 +52,9 @@ export default async function EditPostPage({
         <EditForm
           post={{
             ...post,
-            occurredOn: post.occurredOn.toLocaleDateString("en-CA"),
+            occurredOn: campusDayKey(post.occurredOn),
           }}
-          today={new Date().toLocaleDateString("en-CA")}
+          today={campusDayKey(new Date())}
         />
       </main>
     </>

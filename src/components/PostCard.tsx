@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Badge } from "@/components/ui";
+import { campusRelativeDay } from "@/lib/dates";
 import type { FeedPost } from "@/lib/posts";
 import { LOCATION_LABELS } from "@/lib/vocabulary";
 
@@ -63,19 +64,5 @@ export function PostCard({ post }: { post: FeedPost }) {
 }
 
 export function formatDay(date: Date): string {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const day = new Date(date);
-  day.setHours(0, 0, 0, 0);
-
-  const diffDays = Math.round((today.getTime() - day.getTime()) / 86_400_000);
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "Yesterday";
-  if (diffDays < 7) return `${diffDays} days ago`;
-
-  return date.toLocaleDateString("en-CA", {
-    month: "short",
-    day: "numeric",
-    ...(day.getFullYear() === today.getFullYear() ? {} : { year: "numeric" }),
-  });
+  return campusRelativeDay(date);
 }

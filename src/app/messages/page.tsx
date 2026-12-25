@@ -35,44 +35,33 @@ export default async function MessagesPage() {
                 <li key={conversation.id}>
                   <Link
                     href={`/messages/${conversation.id}`}
-                    className="flex gap-3 px-4 py-3.5 transition-colors hover:bg-sunken"
+                    className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-sunken"
                   >
                     <span
-                      aria-label={unread ? `${conversation.unread} unread` : undefined}
-                      className={`mt-1.5 hidden h-2 w-2 shrink-0 rounded-full md:block ${
-                        unread ? "bg-brand" : "bg-transparent"
-                      }`}
-                    />
-                    {/* Phones: a face for each thread, like any messaging app. */}
-                    <span
                       aria-hidden
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sunken text-[15px] font-semibold text-ink md:hidden"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sunken text-[15px] font-semibold text-ink"
                     >
                       {(conversation.other.name ?? "?").charAt(0).toUpperCase()}
                     </span>
+                    {/* Just who and what they said: the item is at the top of the chat. */}
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-3">
-                        <span
-                          className={`truncate text-[15px] md:text-sm ${unread ? "font-semibold text-ink md:font-medium" : "text-ink md:text-muted"}`}
-                        >
+                        <span className={`truncate text-[15px] text-ink ${unread ? "font-semibold" : "font-medium"}`}>
                           {conversation.other.name ?? "A student"}
-                          <span className="hidden md:inline"> · {conversation.post.title}</span>
                         </span>
                         <span className="flex shrink-0 items-center gap-1.5 text-xs text-subtle">
                           {formatDay(conversation.lastActivity)}
                           {unread && (
-                            <span aria-hidden className="h-2 w-2 rounded-full bg-brand md:hidden" />
+                            <span
+                              role="img"
+                              aria-label={`${conversation.unread} unread`}
+                              className="h-2 w-2 rounded-full bg-brand"
+                            />
                           )}
                         </span>
                       </span>
-                      <span className="block truncate text-xs text-muted md:hidden">
-                        {conversation.post.type === "FOUND" ? "Found" : "Lost"} ·{" "}
-                        {conversation.post.title}
-                      </span>
                       {conversation.lastMessage && (
-                        <span
-                          className={`mt-0.5 line-clamp-1 block text-sm ${unread ? "text-ink md:text-subtle" : "text-subtle"}`}
-                        >
+                        <span className={`mt-0.5 block truncate text-sm ${unread ? "text-ink" : "text-subtle"}`}>
                           {conversation.lastMessage.senderId === user.id && "You: "}
                           {conversation.lastMessage.body}
                         </span>

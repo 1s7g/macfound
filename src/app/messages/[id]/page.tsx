@@ -51,7 +51,7 @@ export default async function ConversationPage({
         mobile={{
           back: { href: "/messages", label: "Messages" },
           title: otherName,
-          action: <DeleteChatButton conversationId={conversation.id} otherName={otherName} compact />,
+          action: <DeleteChatButton conversationId={conversation.id} compact />,
           tabs: false,
         }}
       />
@@ -67,7 +67,7 @@ export default async function ConversationPage({
         <div className="border-b border-line pb-4 md:mt-3">
           <div className="hidden items-center justify-between gap-3 md:flex">
             <h1 className="truncate text-lg font-semibold tracking-tight text-ink">{otherName}</h1>
-            <DeleteChatButton conversationId={conversation.id} otherName={otherName} />
+            <DeleteChatButton conversationId={conversation.id} />
           </div>
 
           {/* What this chat is about, as a card rather than a sentence: the

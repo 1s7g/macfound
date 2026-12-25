@@ -32,6 +32,8 @@ export async function submitPost(
     location: String(formData.get("location") ?? ""),
     locationDetail: String(formData.get("locationDetail") ?? ""),
     occurredOn: String(formData.get("occurredOn") ?? ""),
+    // Unticked checkboxes are absent from the form data, hence the empty string.
+    handedIn: String(formData.get("handedIn") ?? ""),
   };
 
   const parsed = createPostSchema.safeParse(raw);

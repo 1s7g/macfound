@@ -8,20 +8,17 @@ import { Button } from "@/components/ui";
 import { deleteChat } from "../actions";
 
 /**
- * "Delete chat", with a confirmation that says exactly what happens.
+ * "Delete chat", with a short confirmation.
  *
- * The confirmation is the point: deleting can't be undone, and "for you only"
- * isn't something people assume — they need to know the other person keeps
- * their copy. On a phone it rises as a bottom sheet, on desktop it's a small
+ * Deleting can't be undone, and "for you only" isn't something people assume,
+ * so that's the one thing it says. On a phone it rises as a bottom sheet, on desktop it's a small
  * centred dialog; same content either way.
  */
 export function DeleteChatButton({
   conversationId,
-  otherName,
   compact,
 }: {
   conversationId: string;
-  otherName: string;
   /** Icon only, for the phone's top bar. */
   compact?: boolean;
 }) {
@@ -56,7 +53,6 @@ export function DeleteChatButton({
         createPortal(
           <ConfirmDialog
             conversationId={conversationId}
-            otherName={otherName}
             onClose={() => setOpen(false)}
           />,
           document.body,
@@ -67,11 +63,9 @@ export function DeleteChatButton({
 
 function ConfirmDialog({
   conversationId,
-  otherName,
   onClose,
 }: {
   conversationId: string;
-  otherName: string;
   onClose: () => void;
 }) {
   // A dialog: Escape closes it, and the page behind doesn't scroll.
@@ -99,10 +93,7 @@ function ConfirmDialog({
         <h2 id="delete-chat-title" className="text-lg font-semibold text-ink">
           Delete this chat?
         </h2>
-        <p className="mt-1.5 text-sm leading-relaxed text-muted">
-          It&rsquo;s removed for you only — {otherName} keeps their copy. If they
-          message you again, the chat comes back with just the new messages.
-        </p>
+        <p className="mt-1.5 text-sm text-muted">This only deletes it for you.</p>
 
         <form action={deleteChat} className="mt-5 flex flex-col-reverse gap-2 md:flex-row md:justify-end">
           <input type="hidden" name="conversationId" value={conversationId} />

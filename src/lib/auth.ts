@@ -6,6 +6,7 @@ import type { Provider } from "next-auth/providers";
 import { isBanned } from "@/lib/bans";
 import { db } from "@/lib/db";
 import { sendSignInCode } from "@/lib/email";
+import { randomName } from "@/lib/names";
 
 /**
  * Authentication: a 6-digit code emailed to a McMaster address.
@@ -96,11 +97,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     },
   },
   events: {
-    /** Give new accounts a display name derived from their MacID. */
+    /** Give new accounts a random display name; never the MacID, which is their email. */
     async createUser({ user }) {
-      if (user.name || !user.email) return;
-      const macId = user.email.split("@")[0];
-      await db.user.update({ where: { id: user.id }, data: { name: macId } });
+      if (user.name) return;
+      await db.user.update({ where: { id: user.id }, data: { name: randomName() } });
     },
   },
 });
