@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import { Header } from "@/components/Header";
 import {
@@ -10,7 +11,6 @@ import {
   Icon,
   MessagesGlyph,
   PinGlyph,
-  TagGlyph,
 } from "@/components/icons";
 import { Button, buttonClass, Card } from "@/components/ui";
 import { CAMPUS_SAFETY, campusSafetyKeeps, nearestDropOffPoints } from "@/lib/campus-safety";
@@ -19,7 +19,7 @@ import { db } from "@/lib/db";
 import { getMatchesForPost } from "@/lib/matching";
 import { markReadForHref } from "@/lib/notifications";
 import { getPost } from "@/lib/posts";
-import { requireUser } from "@/lib/session";
+import { getUser, requireUser } from "@/lib/session";
 import { CATEGORY_LABELS, LOCATION_LABELS } from "@/lib/vocabulary";
 import { startConversation } from "@/app/messages/actions";
 import { ClaimForm } from "./ClaimForm";
@@ -35,7 +35,20 @@ import {
   PostBadges,
 } from "./sections";
 
-export const metadata: Metadata = { title: "Post · MacFound" };
+// The tab title and the page both need the post; look it up once per request.
+const loadPost = cache(getPost);
+
+/** The item's name in the browser tab, for people signed in and allowed to see it. */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const user = await getUser();
+  const post = user ? await loadPost(id, user.id) : null;
+  return { title: `${post?.title ?? "Post"} · MacFound` };
+}
 
 /**
  * Post detail.
@@ -64,7 +77,7 @@ export default async function PostPage({
   const { created } = await searchParams;
   const user = await requireUser(`/posts/${id}`);
 
-  const post = await getPost(id, user.id);
+  const post = await loadPost(id, user.id);
   if (!post) notFound();
 
   const [matches] = await Promise.all([
@@ -109,9 +122,15 @@ export default async function PostPage({
     month: "long",
     day: "numeric",
   });
+  const occurredShort = post.occurredOn.toLocaleDateString("en-CA", {
+    timeZone: CAMPUS_TIME_ZONE,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
   const dropOffNote =
     isFound && dropOffs[0] && isOpen && !handedIn && campusSafetyKeeps(post.category)
-      ? `Nearest drop box: ${dropOffs[0].point.label}${formatDropOffDistance(dropOffs[0].metres)}. ${CAMPUS_SAFETY.name} holds items for ${CAMPUS_SAFETY.retentionDays} days.`
+      ? `Nearest drop box: ${dropOffs[0].point.label}${formatDropOffDistance(dropOffs[0].metres)}`
       : null;
 
   const createdBanner = created && (
@@ -149,9 +168,10 @@ export default async function PostPage({
             <article className="min-w-0 lg:col-start-1 lg:row-start-1">
               <div className="flex flex-wrap items-center gap-2">
                 <PostBadges post={post} handedIn={handedIn} />
+                <span className="text-sm text-muted">{CATEGORY_LABELS[post.category]}</span>
               </div>
 
-              <h1 className="mt-3 text-title font-semibold text-ink sm:text-display">
+              <h1 className="mt-3 text-[1.875rem] leading-tight font-semibold tracking-tight text-ink">
                 {post.title}
               </h1>
 
@@ -164,8 +184,7 @@ export default async function PostPage({
                     <Icon className="h-4 w-4 text-subtle">
                       <PinGlyph />
                     </Icon>
-                    {isFound ? "Found at" : "Lost at"}{" "}
-                    <span className="font-medium">{LOCATION_LABELS[post.location]}</span>
+                    {LOCATION_LABELS[post.location]}
                   </span>
                   <span aria-hidden className="hidden text-subtle sm:inline">
                     ·
@@ -174,7 +193,7 @@ export default async function PostPage({
                     <Icon className="h-4 w-4 text-subtle">
                       <CalendarGlyph />
                     </Icon>
-                    <time dateTime={post.occurredOn.toISOString()}>{occurredLabel}</time>
+                    <time dateTime={post.occurredOn.toISOString()}>{occurredShort}</time>
                   </span>
                 </p>
 
@@ -183,13 +202,6 @@ export default async function PostPage({
                     {post.locationDetail}
                   </p>
                 )}
-
-                <p className="flex items-center gap-1.5 text-sm text-subtle">
-                  <Icon className="h-4 w-4">
-                    <TagGlyph />
-                  </Icon>
-                  {CATEGORY_LABELS[post.category]}
-                </p>
               </div>
 
               {post.images.length > 0 && (
@@ -285,13 +297,12 @@ export default async function PostPage({
                   <p className="text-sm font-medium text-ink">
                     {isFound ? "Is this yours?" : "Seen this?"}
                   </p>
-                  <p className="text-xs leading-relaxed text-subtle">
-                    {!isFound
-                      ? "Found it, or know where it is? Message them directly."
-                      : post.ownerConfirmed && !myClaim
-                        ? "The finder has already confirmed the owner."
-                        : "Claim it and describe something identifying, or just message them."}
-                  </p>
+                  {/* Only when the claim button is missing and someone may wonder why. */}
+                  {isFound && post.ownerConfirmed && !myClaim && (
+                    <p className="text-xs leading-relaxed text-subtle">
+                      The finder has already confirmed the owner.
+                    </p>
+                  )}
                   {canClaim && <ClaimForm postId={post.id} />}
                   {myClaim && <MyClaimStatus status={myClaim.status} />}
                   <form action={startConversation}>

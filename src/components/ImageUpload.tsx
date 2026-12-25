@@ -90,7 +90,7 @@ export function ImageUpload({ disabled }: { disabled?: boolean }) {
       reportFailure(message, current);
       setError(
         inAppBrowser
-          ? "That photo didn't upload. Photos often don't work inside this app's browser — open this page in Safari or Chrome and try again."
+          ? "That photo didn't upload. Photos often don't work inside this app's browser. Open this page in Safari or Chrome and try again."
           : "That photo didn't upload. Check your connection and try again.",
       );
     } finally {
@@ -162,11 +162,11 @@ export function ImageUpload({ disabled }: { disabled?: boolean }) {
       )}
 
       <p className="mt-1.5 text-xs leading-relaxed text-subtle">
-        A photo makes an item far easier to recognise.{" "}
+        Photos make an item easier to recognise. Anyone with the link can see them, so{" "}
         <strong className="font-medium text-ink">
-          Don&rsquo;t photograph student cards, IDs, or documents
-        </strong>{" "}
-        — describe them instead. Photo links are public and permanent.
+          leave out student cards, IDs and documents
+        </strong>
+        .
       </p>
     </div>
   );

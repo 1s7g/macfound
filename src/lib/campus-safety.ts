@@ -48,32 +48,32 @@ export type DropOffPoint = {
 export const DROP_OFF_POINTS: DropOffPoint[] = [
   {
     id: "musc-compass",
-    label: "Student Centre — next to Compass",
+    label: "Student Centre, next to Compass",
     near: "MUSC",
     coordinates: LOCATION_COORDINATES.MUSC!,
   },
   {
     id: "et-clarke",
-    label: "E.T. Clarke Centre (main lost & found office)",
+    label: "E.T. Clarke Centre",
     near: "OTHER",
     // E.T. Clarke isn't a pickable post location, so it carries its own point.
     coordinates: { lat: 43.26177, lon: -79.92212 },
   },
   {
     id: "mdcl-lobby",
-    label: "MDCL — main lobby",
+    label: "MDCL main lobby",
     near: "MDCL",
     coordinates: LOCATION_COORDINATES.MDCL!,
   },
   {
     id: "dbac-joan-buddle",
-    label: "The Pulse — Joan Buddle service desk",
+    label: "The Pulse service desk",
     near: "DBAC",
     coordinates: LOCATION_COORDINATES.DBAC!,
   },
   {
     id: "the-hub",
-    label: "The Hub — main lobby",
+    label: "The Hub main lobby",
     near: "THE_HUB",
     coordinates: LOCATION_COORDINATES.THE_HUB!,
   },

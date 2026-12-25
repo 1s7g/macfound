@@ -41,19 +41,19 @@ export const createPostSchema = z
     title: z
       .string()
       .trim()
-      .min(4, "Give it a short title — at least a few characters.")
+      .min(4, "Give it a short title.")
       .max(120, "Keep the title under 120 characters."),
     description: z
       .string()
       .trim()
-      .min(10, "Add a bit more detail — colour, brand, distinguishing marks.")
+      .min(10, "Add a bit more detail, like the colour or brand.")
       .max(2000, "Keep the description under 2000 characters."),
     category: z.enum(CATEGORY_VALUES),
     location: z.enum(LOCATION_VALUES),
     locationDetail: z
       .string()
       .trim()
-      .max(160, "Keep this short — e.g. '3rd floor, near the printers'.")
+      .max(160, "Keep this short, like '3rd floor, near the printers'.")
       .optional()
       .or(z.literal("")),
     occurredOn: z
@@ -87,7 +87,7 @@ export const createPostSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["occurredOn"],
-        message: `That's more than ${MAX_BACKDATE_DAYS} days ago — too old to post.`,
+        message: `That's more than ${MAX_BACKDATE_DAYS} days ago, which is too old to post.`,
       });
     }
 
