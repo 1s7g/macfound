@@ -14,5 +14,8 @@ export function safeRedirect(value: string | undefined, fallback = "/lost"): str
   if (!value.startsWith("/")) return fallback;
   if (value.startsWith("//")) return fallback;
   if (value.includes("\\")) return fallback;
+  // Browsers drop tabs and newlines from URLs, so "/<tab>/evil.example" becomes
+  // the protocol-relative form above.
+  if (/[\u0000-\u001f\u007f]/.test(value)) return fallback;
   return value;
 }

@@ -1,3 +1,4 @@
+import { PostStatus } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 
 /**
@@ -38,10 +39,10 @@ function clearedAtFor(
 export async function openConversation(postId: string, viewerId: string) {
   const post = await db.post.findUnique({
     where: { id: postId },
-    select: { id: true, authorId: true, title: true },
+    select: { id: true, authorId: true, title: true, status: true },
   });
 
-  if (!post) return { error: "That post no longer exists." } as const;
+  if (!post || post.status === PostStatus.REMOVED) return { error: "That post no longer exists." } as const;
   if (post.authorId === viewerId) {
     return { error: "That's your own post." } as const;
   }
@@ -127,8 +128,8 @@ export async function getConversation(conversationId: string, viewerId: string) 
           images: { select: { url: true }, orderBy: { position: "asc" }, take: 1 },
         },
       },
-      postAuthor: { select: { id: true, name: true, email: true } },
-      initiator: { select: { id: true, name: true, email: true } },
+      postAuthor: { select: { id: true, name: true } },
+      initiator: { select: { id: true, name: true } },
       messages: {
         orderBy: { createdAt: "asc" },
         select: { id: true, body: true, senderId: true, createdAt: true, readAt: true },

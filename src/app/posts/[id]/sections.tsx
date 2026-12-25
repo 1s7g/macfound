@@ -100,7 +100,7 @@ export function OwnerPanel({
           ? `Reunited ${campusMonthDay(post.resolvedAt)}.`
           : isOpen
             ? `Closes the post and counts towards items reunited. Expires ${campusMonthDay(
-                expiryDate(post.createdAt),
+                expiryDate(post),
               )}.`
             : post.status === "REMOVED"
               ? "A moderator took this post down, so it can't be reopened."

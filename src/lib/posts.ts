@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { campusSafetyKeeps } from "@/lib/campus-safety";
 import { campusDayKey } from "@/lib/dates";
 import { db } from "@/lib/db";
 import {
@@ -116,8 +117,14 @@ export function parseLocalDate(value: string): Date {
   return new Date(y, m - 1, d, 12, 0, 0, 0);
 }
 
-/** Public host every Vercel Blob URL sits under. */
-const BLOB_HOST_SUFFIX = ".public.blob.vercel-storage.com";
+/**
+ * The public host of our own photo store. The store's id is the fourth part of
+ * the token (vercel_blob_rw_<id>_<secret>). Null when storage isn't configured.
+ */
+function blobHost(): string | null {
+  const id = process.env.BLOB_READ_WRITE_TOKEN?.split("_")[3]?.toLowerCase();
+  return id ? `${id}.public.blob.vercel-storage.com` : null;
+}
 
 /**
  * Keep only URLs that really point at our blob storage.
@@ -130,6 +137,7 @@ const BLOB_HOST_SUFFIX = ".public.blob.vercel-storage.com";
  */
 export function sanitizeImageUrls(urls: string[], limit = 3): string[] {
   const seen = new Set<string>();
+  const host = blobHost();
 
   return urls
     .filter((raw) => {
@@ -140,7 +148,7 @@ export function sanitizeImageUrls(urls: string[], limit = 3): string[] {
         return false;
       }
       if (parsed.protocol !== "https:") return false;
-      if (!parsed.hostname.endsWith(BLOB_HOST_SUFFIX)) return false;
+      if (!host || parsed.host !== host || parsed.search || parsed.hash) return false;
       if (seen.has(parsed.href)) return false;
       seen.add(parsed.href);
       return true;
@@ -148,12 +156,36 @@ export function sanitizeImageUrls(urls: string[], limit = 3): string[] {
     .slice(0, limit);
 }
 
+/**
+ * Drop photos that already belong to a post.
+ *
+ * Deleting a post deletes its photos, so without this someone could attach a
+ * photo from another student's post to their own, delete theirs, and destroy
+ * the other student's picture. Compared on the random part of the file name,
+ * decoded first, so spelling the same address differently doesn't get past.
+ */
+async function withoutPhotosInUse(urls: string[]): Promise<string[]> {
+  const free: string[] = [];
+  for (const url of urls) {
+    let path: string;
+    try {
+      path = decodeURIComponent(new URL(url).pathname);
+    } catch {
+      continue;
+    }
+    // Every upload gets a random suffix, which is what identifies the photo.
+    const key = path.match(/-([A-Za-z0-9]{20,})(?:\.\w+)?$/)?.[1] ?? url;
+    if ((await db.postImage.count({ where: { url: { contains: key } } })) === 0) free.push(url);
+  }
+  return free;
+}
+
 export async function createPost(
   authorId: string,
   input: CreatePostInput,
   imageUrls: string[] = [],
 ) {
-  const images = sanitizeImageUrls(imageUrls);
+  const images = await withoutPhotosInUse(sanitizeImageUrls(imageUrls));
 
   return db.post.create({
     data: {
@@ -168,7 +200,7 @@ export async function createPost(
       location: input.location,
       locationDetail: input.locationDetail?.trim() || null,
       occurredOn: parseLocalDate(input.occurredOn),
-      handedInAt: input.handedIn ? new Date() : null,
+      handedInAt: input.handedIn && campusSafetyKeeps(input.category) ? new Date() : null,
     },
     select: { id: true },
   });
@@ -301,8 +333,9 @@ export async function getPost(id: string, viewerId: string) {
       createdAt: true,
       resolvedAt: true,
       handedInAt: true,
+      reopenedAt: true,
       authorId: true,
-      author: { select: { id: true, name: true, email: true } },
+      author: { select: { id: true, name: true } },
       images: { select: { id: true, url: true }, orderBy: { position: "asc" } },
       claims: {
         orderBy: { createdAt: "asc" },
@@ -323,6 +356,10 @@ export async function getPost(id: string, viewerId: string) {
 
   const isAuthor = post.authorId === viewerId;
 
+  // Taken down means gone for everyone else, including anyone with the link.
+  // The author still sees it, with a note saying a moderator removed it.
+  if (post.status === PostStatus.REMOVED && !isAuthor) return null;
+
   // Other people's claim answers are stripped here rather than hidden in the
   // UI. A server component's props are streamed to the browser inside the RSC
   // payload, so "don't render it" still ships them to anyone who opens
@@ -339,8 +376,9 @@ export async function getPost(id: string, viewerId: string) {
   };
 }
 
-export function expiryDate(createdAt: Date): Date {
-  const expires = new Date(createdAt);
+/** When an open post will close by itself. Keep in step with expirePosts. */
+export function expiryDate(post: { createdAt: Date; reopenedAt: Date | null }): Date {
+  const expires = new Date(post.reopenedAt ?? post.createdAt);
   expires.setDate(expires.getDate() + POST_RETENTION_DAYS);
   return expires;
 }
@@ -361,11 +399,11 @@ export async function updatePost(
 ) {
   const post = await db.post.findUnique({
     where: { id: postId },
-    select: { id: true, authorId: true, handedInAt: true },
+    select: { id: true, authorId: true, handedInAt: true, status: true },
   });
 
   // Ownership is re-checked here, not just in the UI that renders the button.
-  if (!post || post.authorId !== authorId) return null;
+  if (!post || post.authorId !== authorId || post.status === PostStatus.REMOVED) return null;
 
   return db.post.update({
     where: { id: post.id },
@@ -378,7 +416,10 @@ export async function updatePost(
       occurredOn: parseLocalDate(input.occurredOn),
       // Preserve the original timestamp when it was already handed in, so
       // editing the description doesn't reset the clock the owner is racing.
-      handedInAt: input.handedIn ? (post.handedInAt ?? new Date()) : null,
+      handedInAt:
+        input.handedIn && campusSafetyKeeps(input.category)
+          ? (post.handedInAt ?? new Date())
+          : null,
     },
     select: { id: true, type: true },
   });

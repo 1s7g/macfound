@@ -44,7 +44,12 @@ export async function expirePosts(now = new Date()): Promise<number> {
   cutoff.setDate(cutoff.getDate() - POST_RETENTION_DAYS);
 
   const { count } = await db.post.updateMany({
-    where: { status: PostStatus.OPEN, createdAt: { lt: cutoff } },
+    where: {
+      status: PostStatus.OPEN,
+      createdAt: { lt: cutoff },
+      // A reopened post gets a fresh window from the day it was reopened.
+      OR: [{ reopenedAt: null }, { reopenedAt: { lt: cutoff } }],
+    },
     data: { status: PostStatus.EXPIRED },
   });
 

@@ -163,11 +163,16 @@ export async function setPostResolved(formData: FormData): Promise<void> {
   // reunited. Checked in the write itself, so a takedown that lands while this
   // runs still wins.
   const { count } = await db.post.updateMany({
-    where: { id: post.id, status: { not: PostStatus.REMOVED } },
-    data: {
-      status: resolved ? PostStatus.RESOLVED : PostStatus.OPEN,
-      resolvedAt: resolved ? new Date() : null,
+    where: {
+      id: post.id,
+      // Only a closed post can be reopened, so a repeat click changes nothing.
+      status: resolved
+        ? { not: PostStatus.REMOVED }
+        : { in: [PostStatus.RESOLVED, PostStatus.EXPIRED] },
     },
+    data: resolved
+      ? { status: PostStatus.RESOLVED, resolvedAt: new Date() }
+      : { status: PostStatus.OPEN, resolvedAt: null, reopenedAt: new Date() },
   });
   if (count === 0) {
     // Their page was stale; refresh it so it shows the takedown.
@@ -300,6 +305,12 @@ export async function saveEdit(
       errors[field] ??= issue.message;
     }
     return { errors, values: raw };
+  }
+
+  // Each edit re-runs the matcher, which is the heaviest query here.
+  const limit = await consume(`post:edit:${user.id}`, 30, 60 * 60);
+  if (!limit.allowed) {
+    return { formError: "You've made a lot of edits. Try again later.", values: raw };
   }
 
   const updated = await updatePost(postId, user.id, parsed.data);
