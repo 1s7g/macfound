@@ -110,7 +110,7 @@ function ClaimSheet({ postId, onClose }: { postId: string; onClose: () => void }
       <div className="relative w-full rounded-t-2xl border-t border-line bg-raised px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-raised">
         <div className="flex items-start justify-between gap-4">
           <h2 id="claim-title" className="text-lg font-semibold text-ink">
-            Prove it&rsquo;s yours
+            Describe your item
           </h2>
           <button
             type="button"
@@ -138,8 +138,7 @@ function ClaimSheet({ postId, onClose }: { postId: string; onClose: () => void }
           <form action={formAction}>
             <input type="hidden" name="postId" value={postId} />
             <p className="mt-1 text-sm leading-relaxed text-muted">
-              Describe something that isn&rsquo;t in the post — a marking, a name,
-              what&rsquo;s inside. Something only the owner would know.
+              Add a detail that isn&rsquo;t in the post.
             </p>
             <label htmlFor="mobile-answer" className="sr-only">
               Identifying detail
@@ -150,7 +149,6 @@ function ClaimSheet({ postId, onClose }: { postId: string; onClose: () => void }
               rows={4}
               required
               maxLength={500}
-              placeholder="e.g. a chip on the bottom-left corner, my initials on the back"
               className="mt-3"
             />
             {state.error && (
